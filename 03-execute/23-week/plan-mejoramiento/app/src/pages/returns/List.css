@@ -16,6 +16,10 @@
 .returns-metric-returned{background:#e1f7ee;border-color:#d0f0e2}.metric-returned .returns-metric-icon{background:#c3efd9;color:#0b9b51}
 .returns-metric-pending{background:#fff1dc;border-color:#ffe7c2}.metric-pending .returns-metric-icon{background:#ffe0ad;color:#df8a16}
 .returns-metric-overdue{background:#f0e9ff;border-color:#e4d8ff}.metric-overdue .returns-metric-icon{background:#e1d1ff;color:#7945d6}
+.returns-overdue-action{display:inline-flex;align-items:center;gap:4px;margin-top:5px;padding:0;border:0;background:transparent;color:#5b36a7;font:inherit;font-size:10px;font-weight:800;line-height:1.2;text-align:left;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.returns-overdue-action:hover{color:#3f247e}
+.returns-overdue-action:focus-visible{outline:2px solid #092a4e;outline-offset:3px;border-radius:3px}
+.returns-overdue-action.is-active{color:#092a4e;text-decoration-thickness:2px}
 .returns-list-card{overflow:hidden;border:1px solid #e8ecf2;border-radius:15px;background:#fff;box-shadow:0 5px 20px #172b4908}
 .returns-list-title{padding:15px 18px 4px}
 .returns-list-title h3{display:flex;align-items:center;gap:9px;margin:0;color:#172033;font-size:19px;font-weight:850}

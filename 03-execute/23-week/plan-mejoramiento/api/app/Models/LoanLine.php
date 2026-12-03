@@ -46,6 +46,6 @@ class LoanLine extends Model
     public function isOverdue(): bool
     {
         return ! $this->isReturned()
-            && $this->due_at->isPast();
+            && $this->due_at->lt(now('UTC')->startOfDay());
     }
 }

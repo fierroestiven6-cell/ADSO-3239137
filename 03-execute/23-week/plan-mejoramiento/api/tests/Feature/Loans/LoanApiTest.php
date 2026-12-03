@@ -349,6 +349,38 @@ class LoanApiTest extends TestCase
         $this->getJson('/api/loans/overdue')->assertOk();
     }
 
+    public function test_overdue_routes_only_include_unreturned_items_due_before_today_utc(): void
+    {
+        $this->travelTo(now('UTC')->setDate(2026, 12, 3)->setTime(23, 30));
+
+        $overdueLoan = $this->createLoan([
+            'due_at' => '2026-12-02T23:59:00Z',
+        ]);
+
+        $this->createLoan([
+            'due_at' => '2026-12-01T12:00:00Z',
+            'returned_at' => '2026-12-03T09:00:00Z',
+            'return_condition' => 'available',
+        ]);
+
+        $this->createLoan(['due_at' => '2026-12-04T00:00:00Z']);
+        $this->createLoan(['due_at' => '2026-12-03T00:00:00Z']);
+
+        Sanctum::actingAs($this->manager);
+
+        $this->getJson('/api/loans/overdue')
+            ->assertOk()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.loan_id', $overdueLoan->id);
+
+        $this->getJson('/api/loans?status=overdue')
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('items.0.id', $overdueLoan->id);
+
+        $this->travelBack();
+    }
+
     // ==========================================
     // PERMISOS DEL ADMINISTRADOR
     // ==========================================

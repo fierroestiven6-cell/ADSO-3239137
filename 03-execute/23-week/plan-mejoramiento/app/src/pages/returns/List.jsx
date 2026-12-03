@@ -16,6 +16,7 @@ import {
 
 import api from "../../services/api";
 import { getUiErrorMessage, localizeCategoryName } from "../../services/uiMessages";
+import { isOverdueItem } from "./overdue";
 import mobilityBanner from "../../assets/images/Mobility Aids.png";
 import "./List.css";
 
@@ -129,14 +130,8 @@ export default function Page() {
       setMetrics({
         registered: rows.length,
         returned: rows.filter((item) => Boolean(item.returned_at)).length,
-        pending: rows.filter(
-          (item) =>
-            !item.returned_at && item.loan_status !== "overdue"
-        ).length,
-        overdue: rows.filter(
-          (item) =>
-            !item.returned_at && item.loan_status === "overdue"
-        ).length,
+        pending: rows.filter((item) => !item.returned_at && !isOverdueItem(item)).length,
+        overdue: rows.filter((item) => isOverdueItem(item)).length,
       });
     } catch (error) {
       setMessage({
@@ -159,7 +154,7 @@ export default function Page() {
     return returns.filter((item) => {
       const status = item.returned_at
         ? "returned"
-        : item.loan_status === "overdue"
+        : isOverdueItem(item)
           ? "overdue"
           : "active";
 
@@ -392,6 +387,14 @@ export default function Page() {
             <div>
               <strong>{metrics.overdue}</strong>
               <p>Elementos vencidos</p>
+              <button
+                type="button"
+                className={`returns-overdue-action${statusFilter === "overdue" ? " is-active" : ""}`}
+                onClick={() => setStatusFilter("overdue")}
+                aria-pressed={statusFilter === "overdue"}
+              >
+                View overdue items <ArrowRight size={13} aria-hidden="true" />
+              </button>
             </div>
           </article>
         </section>
@@ -467,7 +470,9 @@ export default function Page() {
               <RotateCcw size={30} />
               <strong>No hay devoluciones para mostrar</strong>
               <span>
-                Las ayudas técnicas prestadas aparecerán aquí.
+                {statusFilter === "overdue"
+                  ? "No hay elementos pendientes con vencimiento anterior a hoy."
+                  : "Las ayudas técnicas prestadas aparecerán aquí."}
               </span>
             </div>
           ) : (
@@ -491,7 +496,7 @@ export default function Page() {
                   {visibleReturns.map((item) => {
                     const status = item.returned_at
                       ? "returned"
-                      : item.loan_status === "overdue"
+                      : isOverdueItem(item)
                         ? "overdue"
                         : "active";
 

@@ -34,6 +34,7 @@ class LoanController extends Controller
         ]);
 
         $now = Carbon::now('UTC');
+        $today = $now->copy()->startOfDay();
 
         $query = Loan::query()
             ->with(['beneficiary', 'loanLines'])
@@ -54,19 +55,19 @@ class LoanController extends Controller
         }
 
         if (($validated['status'] ?? null) === 'overdue') {
-            $query->whereHas('loanLines', function (Builder $lines) use ($now) {
+            $query->whereHas('loanLines', function (Builder $lines) use ($today) {
                 $lines->whereNull('returned_at')
-                    ->where('due_at', '<', $now);
+                    ->where('due_at', '<', $today);
             });
         }
 
         if (($validated['status'] ?? null) === 'open') {
-            $query->whereHas('loanLines', function (Builder $lines) use ($now) {
+            $query->whereHas('loanLines', function (Builder $lines) use ($today) {
                 $lines->whereNull('returned_at')
-                    ->where('due_at', '>=', $now);
-            })->whereDoesntHave('loanLines', function (Builder $lines) use ($now) {
+                    ->where('due_at', '>=', $today);
+            })->whereDoesntHave('loanLines', function (Builder $lines) use ($today) {
                 $lines->whereNull('returned_at')
-                    ->where('due_at', '<', $now);
+                    ->where('due_at', '<', $today);
             });
         }
 
@@ -349,11 +350,12 @@ class LoanController extends Controller
     public function overdue(): JsonResponse
     {
         $now = Carbon::now('UTC');
+        $today = $now->copy()->startOfDay();
 
         $items = LoanLine::query()
             ->with(['loan.beneficiary'])
             ->whereNull('returned_at')
-            ->where('due_at', '<', $now)
+            ->where('due_at', '<', $today)
             ->orderBy('due_at')
             ->get()
             ->map(function (LoanLine $line) use ($now) {
@@ -386,9 +388,10 @@ class LoanController extends Controller
             fn (LoanLine $line) => $line->returned_at === null
         );
 
+        $today = $now->copy()->startOfDay();
         $hasOverdueLines = $lines->contains(
             fn (LoanLine $line) => $line->returned_at === null
-                && $line->due_at->lt($now)
+                && $line->due_at->lt($today)
         );
 
         $status = ! $hasOutstandingLines
