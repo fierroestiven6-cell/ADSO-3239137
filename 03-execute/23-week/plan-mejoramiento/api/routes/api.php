@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BeneficiaryController;
+use App\Http\Controllers\InformationRequestController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TechnicalAidCategoryController;
@@ -32,6 +33,10 @@ Route::post('/password/forgot', [AuthController::class, 'forgotPassword'])
 
 Route::post('/password/reset', [AuthController::class, 'resetPassword'])
     ->name('password.reset');
+
+Route::post('/information-requests', [InformationRequestController::class, 'store'])
+    ->middleware('throttle:information-requests')
+    ->name('information-requests.store');
 
 /*
 |--------------------------------------------------------------------------

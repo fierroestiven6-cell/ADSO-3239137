@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Envía una solicitud de información a Mobility Aids." />
+    <title>Solicitar información | Mobility Aids</title>
+    <link rel="icon" type="image/png" href="assets/images/icono-mobility-aids.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="request.css" />
+  </head>
+  <body class="request-page">
+    <a class="skip-link" href="#contenido">Ir al contenido principal</a>
+    <header class="site-header request-header">
+      <div class="container request-header-content">
+        <a class="brand" href="index.html" aria-label="Mobility Aids, volver al inicio">
+          <img class="brand-mark" src="assets/images/icono-mobility-aids.png" alt="" />
+          <span><strong>Mobility Aids</strong><small>Ayuda técnica y movilidad</small></span>
+        </a>
+        <a class="request-back" href="index.html">Volver al inicio</a>
+      </div>
+    </header>
+
+    <main id="contenido" class="request-main">
+      <section class="request-intro" aria-labelledby="request-title">
+        <div class="container request-intro-inner">
+          <span class="eyebrow">ESTAMOS PARA ORIENTARTE</span>
+          <h1 id="request-title">Solicitar información</h1>
+          <p>Cuéntanos qué información necesitas. Nuestro equipo recibirá tu solicitud.</p>
+          <ol class="request-steps" aria-label="Etapas de la solicitud">
+            <li class="is-current"><span>1</span><b>Solicitud</b></li>
+            <li><span>2</span><b>Confirmación</b></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="container request-content">
+        <div class="request-card" id="request-card">
+          <div id="form-view">
+            <div class="request-card-heading">
+              <span class="eyebrow">FORMULARIO</span>
+              <h2>Completa tus datos</h2>
+              <p>Los campos marcados con <span aria-hidden="true">*</span> son obligatorios.</p>
+            </div>
+
+            <div id="form-error" class="request-alert" role="alert" aria-live="assertive" tabindex="-1" hidden></div>
+            <form id="information-request-form" novalidate>
+              <input type="hidden" name="idempotency_key" id="idempotency-key" />
+              <div class="request-honeypot" aria-hidden="true">
+                <label for="website">Sitio web</label>
+                <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+              <div class="request-fields">
+                <div class="request-field request-field-wide">
+                  <label for="full-name">Nombre completo <span aria-hidden="true">*</span></label>
+                  <input id="full-name" name="full_name" type="text" maxlength="150" autocomplete="name" required />
+                </div>
+                <div class="request-field">
+                  <label for="document-type">Tipo de documento <span aria-hidden="true">*</span></label>
+                  <select id="document-type" name="document_type" required>
+                    <option value="">Selecciona una opción</option>
+                    <option value="CC">Cédula de ciudadanía</option>
+                    <option value="TI">Tarjeta de identidad</option>
+                    <option value="CE">Cédula de extranjería</option>
+                    <option value="PA">Pasaporte</option>
+                    <option value="PEP">Permiso Especial de Permanencia (PEP)</option>
+                    <option value="PPT">Permiso por Protección Temporal (PPT)</option>
+                    <option value="OTRO">Otro</option>
+                  </select>
+                </div>
+                <div class="request-field">
+                  <label for="document-number">Número de documento <span aria-hidden="true">*</span></label>
+                  <input id="document-number" name="document_number" type="text" maxlength="30" autocomplete="off" required />
+                </div>
+                <div class="request-field">
+                  <label for="email">Correo electrónico <span aria-hidden="true">*</span></label>
+                  <input id="email" name="email" type="email" maxlength="254" autocomplete="email" required />
+                </div>
+                <div class="request-field phone-field-wrap">
+                  <label for="phone-national">Teléfono <span aria-hidden="true">*</span></label>
+                  <div class="phone-field" id="phone-field">
+                    <div class="phone-country-selector" id="phone-country-selector">
+                      <button
+                        class="phone-country-trigger"
+                        id="phone-country-trigger"
+                        type="button"
+                        aria-label="Seleccionar país. Colombia, código +57"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-controls="phone-country-list"
+                      >
+                        <img class="phone-country-flag" id="phone-country-flag" src="assets/flags/co.svg" alt="" aria-hidden="true" />
+                        <span class="phone-country-code" id="phone-country-code">CO +57</span>
+                        <span class="phone-country-chevron" aria-hidden="true"></span>
+                      </button>
+                      <div class="phone-country-popover" id="phone-country-popover" hidden>
+                        <label class="visually-hidden" for="phone-country-search">Buscar país por nombre o código</label>
+                        <input
+                          id="phone-country-search"
+                          class="phone-country-search"
+                          type="search"
+                          role="combobox"
+                          aria-autocomplete="list"
+                          aria-controls="phone-country-list"
+                          aria-expanded="false"
+                          aria-label="Buscar país por nombre o código"
+                          placeholder="Buscar país o prefijo"
+                          autocomplete="off"
+                        />
+                        <div
+                          class="phone-country-list"
+                          id="phone-country-list"
+                          role="listbox"
+                          aria-label="Países y códigos telefónicos"
+                        ></div>
+                      </div>
+                    </div>
+                    <span class="phone-separator" aria-hidden="true"></span>
+                    <input
+                      id="phone-national"
+                      class="phone-national-input"
+                      type="tel"
+                      inputmode="tel"
+                      autocomplete="tel-national"
+                      aria-required="true"
+                      aria-describedby="phone-help phone-error"
+                      placeholder="Número de teléfono"
+                    />
+                    <input id="phone-e164" name="phone" type="hidden" hidden />
+                  </div>
+                  <p class="phone-help" id="phone-help">Incluye el número nacional; el código del país se agrega automáticamente.</p>
+                  <p class="phone-error" id="phone-error" role="alert" hidden></p>
+                </div>
+                <div class="request-field request-field-wide">
+                  <label for="message">¿Qué información necesitas? <span aria-hidden="true">*</span></label>
+                  <textarea id="message" name="message" rows="5" maxlength="500" required aria-describedby="message-count"></textarea>
+                  <div class="request-counter"><span id="message-count">0</span> / 500 caracteres</div>
+                </div>
+              </div>
+              <div class="request-actions">
+                <a class="request-cancel" href="index.html">Cancelar</a>
+                <button class="button button-primary request-submit" id="submit-request" type="submit">
+                  <span class="submit-label">Enviar solicitud</span>
+                  <span class="submit-loading" hidden>Enviando…</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div id="success-view" class="request-success" hidden tabindex="-1">
+            <div class="success-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/><path d="m14 24 7 7 14-15"/></svg>
+            </div>
+            <span class="eyebrow">CONFIRMACIÓN</span>
+            <h2>¡Solicitud enviada con éxito!</h2>
+            <p>Recibimos tu solicitud de información. Guarda el identificador para futuras referencias.</p>
+            <dl class="request-receipt">
+              <div><dt>Número de solicitud</dt><dd id="receipt-id"></dd></div>
+              <div><dt>Fecha de registro</dt><dd id="receipt-date"></dd></div>
+            </dl>
+            <a class="button button-primary" href="index.html">Volver al inicio</a>
+          </div>
+        </div>
+        <p class="request-privacy">Usaremos los datos que compartas para atender esta solicitud de información.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer request-footer">
+      <div class="container footer-content">
+        <a class="brand brand-footer" href="index.html" aria-label="Mobility Aids, volver al inicio">
+          <img class="brand-mark" src="assets/images/icono-mobility-aids.png" alt="" />
+          <span><strong>Mobility Aids</strong><small>Ayuda técnica y movilidad</small></span>
+        </a>
+        <p>Mobility Aids. Banco de ayudas técnicas para movilidad.</p>
+      </div>
+    </footer>
+    <script type="module" src="request.js?v=counter-fix-20261203"></script>
+  </body>
+</html>

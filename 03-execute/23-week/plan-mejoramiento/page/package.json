@@ -1,0 +1,16 @@
+{
+  "name": "mobility-aids-public-site-assets",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:phone": "esbuild phone-validation-entry.js --bundle --minify --format=esm --target=es2020 --outfile=vendor/phone-validation.js && node scripts/copy-country-flags.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "flag-icons": "7.6.0",
+    "libphonenumber-js": "1.13.17"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
