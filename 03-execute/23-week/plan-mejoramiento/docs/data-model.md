@@ -1,364 +1,194 @@
-# Data Model — Mobility Aids
+# Mobility Aids Data Model
 
-**Project:** Mobility Aids | **Identifier:** `mobility-aids` | **Document type:** Logical Data Model
-**Version:** 1.2 | **Reviewed:** 2026-11-26
-**Status:** Logical target model; implementation verification remains in progress.
+**Document:** Logical and physical data model
+**Reviewed:** 2026-12-03
+**Source of truth:** Laravel migrations under [`api/database/migrations/`](../api/database/migrations/), Eloquent models, and the inspected MySQL schema.
 
-------------------------------------------------------------------------------------------------------------------------
+## 1. Purpose and evidence boundary
 
-## 1. Purpose
+This document distinguishes the academic target model from the schema implemented by the current Laravel application. The target is defined in [`spec.md`](spec.md); concrete types, keys, indexes, and constraints come from migrations. The live schema was read from the configured local MySQL database on 2026-12-03; all 19 repository migrations were reported as `Ran`, including the public information-request migration. This is local development evidence, not a claim about a production database.
 
-This document defines the logical data model for the Mobility Aids system.
+The schema has six core lending/catalog entities plus the independent `information_requests` entity. Laravel also uses support tables for sessions, cache, queues, password resets, migration history, and Sanctum tokens.
 
-The model represents the technical aids catalog, beneficiaries, authenticated system users, loans, and loan history.
+## 2. Entity summary
 
-It is based on the requirements established in `spec.md` and the assigned domain described in Acta 18-2026.
+### 2.1 `users`
 
-This document describes logical entities, attributes, relationships, and business constraints. It does not define physical database types, SQL implementation details, or database-specific configurations.
+Authenticated operators. Laravel migrations define UUID `id`, `name`, unique `email`, nullable `email_verified_at`, `password`, `remember_token`, and timestamps. A follow-up migration adds unique `username` and `role` with `admin` and `manager` values (default `manager`). Passwords are hashed by the `User` model cast and are hidden from serialized output. The `manager_id` field on `loans` references this table; the column name does not prevent the Admin role from registering loans in the current controller.
 
-The logical entity `LoanLine` corresponds to the Laravel model of the same name in the current source tree. This naming correspondence does not establish that every logical constraint has been verified against a running database.
+### 2.2 `beneficiaries`
 
-## 2. Main Entities
+People who receive equipment; they do not authenticate. Columns are UUID `id`, `full_name`, unique `identification_number`, and timestamps. The name and document columns were added by a follow-up migration. Loans reference beneficiaries with delete restriction.
 
-The system contains the following logical entities:
+### 2.3 `technical_aid_categories`
 
-1. User
-2. Beneficiary
-3. TechnicalAidCategory
-4. TechnicalAid
-5. Loan
-6. LoanLine
+UUID `id`, unique `name`, and timestamps. `TechnicalAidCategorySeeder` defines five names: `Wheelchairs`, `Crutches`, `Walkers`, `Canes`, and `Cushions`. User-facing labels may be localized by the React client. The API exposes authenticated listing only; it has no category write endpoint.
 
-These entities represent the main information required to manage the technical aids catalog and the lending and return processes.
+### 2.4 `technical_aids`
 
-## 3. Entity Definitions
-
-### 3.1 User
-
-Represents an authenticated system user.
-
-| Attribute | Description |
+| Column | Physical definition / purpose |
 |---|---|
-| id | Unique user identifier. |
-| username | Unique username. |
-| password_hash | Securely stored password hash. |
-| role | User authorization role: `admin` or `manager`. |
+| `id` | UUID primary key. |
+| `category_id` | UUID foreign key to `technical_aid_categories.id`. |
+| `name` | String; nullable at schema level. |
+| `reference` | String identifier. |
+| `active_reference` | MySQL stored generated column: equals `reference` while active and `NULL` after deactivation; used for active-only uniqueness. |
+| `description` | Nullable text. |
+| `image_path` | Nullable string path for a stored image. |
+| `total_units` | Unsigned integer. |
+| `available_units` | Unsigned integer. |
+| `maintenance_units` | Unsigned integer, default `0`. |
+| `is_active` | Boolean, default `true`. |
+| timestamps | `created_at`, `updated_at`. |
 
-**Responsibilities:**
+The active-reference unique index permits reusing a reference after its former record is deactivated, while preventing two active records from sharing it. The database has inventory checks requiring `available_units <= total_units` and `available_units + maintenance_units <= total_units`; unsigned types prevent negative counts. The API computes availability changes and uses transactions/row locks for relevant operations.
 
-- Authenticate system users.
-- Identify the manager responsible for registering a loan.
-- Enforce role-based access control.
-- Associate loan operations with the responsible manager.
+### 2.5 `loans`
 
-**Constraints:**
+UUID `id`; UUID foreign keys `beneficiary_id` and `manager_id`; timestamp `loaned_at`; timestamps. Both foreign keys restrict deletion. An index supports beneficiary/date lookup. Loan status (`open`, `overdue`, `closed`) is calculated from its lines and current UTC time; it is not a stored column.
 
-- Usernames must be unique.
-- Passwords must be stored securely as hashes.
-- The system supports the `admin` and `manager` roles.
-- The admin role is provisioned during deployment and cannot be assigned through the API.
+### 2.6 `loan_lines`
 
-### 3.2 Beneficiary
+UUID `id`; UUID `loan_id` and `technical_aid_id` foreign keys; `reference_snapshot` and `category_snapshot`; `due_at`; nullable `returned_at`; nullable string `return_condition`; timestamps. Foreign keys restrict deleting referenced loans and aids. Indexes support loan/return, due/return, and aid/return queries.
 
-Represents a person who receives technical aids through the lending process.
+There is **no separate returns table**. A return is represented by setting `returned_at` and `return_condition` on the relevant loan line. Application validation currently accepts `available` or `maintenance`, then updates the matching aid counter. Snapshots preserve the reference and category name that were current when the loan was created.
 
-| Attribute | Description |
+### 2.7 `information_requests`
+
+Standalone records submitted through the public site. The migration creates:
+
+| Column | Definition / constraint |
 |---|---|
-| id | Unique beneficiary identifier. |
-| full_name | Beneficiary's full name. |
-| identification_number | Unique identification document number. |
+| `id` | UUID primary key; generated by `UsesUuidV4`. |
+| `idempotency_key` | UUID, unique index. |
+| `full_name` | String, maximum 150. |
+| `document_type` | String, maximum 30; API accepts `CC`, `TI`, `CE`, `PA`, `PEP`, `PPT`, or `OTRO`. |
+| `document_number` | String, maximum 30. Not unique. |
+| `email` | String, maximum 254. |
+| `phone` | String, maximum 25; API validates normalized E.164 syntax. |
+| `message` | String, maximum 500. |
+| timestamps | `created_at`, `updated_at`. |
 
-**Responsibilities:**
+An index is defined on `created_at`. There is no user, beneficiary, or IP foreign key. The idempotency key and submitted fields are saved only after request validation; a repeated identical key/payload returns the existing receipt, while reuse with different content returns `409`. The public API does not expose request listing, lookup, update, or delete routes.
 
-- Identify the recipient of technical aids.
-- Maintain beneficiary information.
-- Associate beneficiaries with their loan history.
-- Support the validation of beneficiary lending restrictions.
-
-**Constraints:**
-
-- The identification document number must be unique.
-- A beneficiary does not require a system account to receive technical aids.
-
-### 3.3 TechnicalAidCategory
-
-Represents the predefined categories of technical aids.
-
-| Attribute | Description |
-|---|---|
-| id | Unique category identifier. |
-| name | Category name. |
-
-**Seeded categories:**
-
-1. Wheelchairs
-2. Crutches
-3. Walkers
-4. Canes
-5. Cushions
-
-**Responsibilities:**
-
-- Classify technical aids.
-- Maintain the predefined catalog categories.
-- Support technical aid filtering and consultation.
-
-### 3.4 TechnicalAid
-
-Represents a technical aid registered in the catalog.
-
-| Attribute | Description |
-|---|---|
-| id | Unique technical aid identifier. |
-| reference | Unique technical aid reference. |
-| category_id | Associated category identifier. |
-| total_units | Total registered units. |
-| available_units | Units currently available. |
-| is_active | Indicates whether the catalog record is active. |
-
-**Responsibilities:**
-
-- Identify technical aids through their references.
-- Maintain total and available inventory.
-- Support inventory availability checks.
-- Prevent negative inventory.
-- Support logical deactivation without destroying historical records.
-
-**Constraints:**
-
-- The technical aid reference must be unique.
-- Available units cannot exceed total units.
-- Inactive catalog records must preserve their historical associations.
-
-**Inventory invariant:**
-
-`0 <= available_units <= total_units`
-
-### 3.5 Loan
-
-Represents a lending operation associated with one beneficiary and one responsible manager.
-
-| Attribute | Description |
-|---|---|
-| id | Unique loan identifier. |
-| beneficiary_id | Beneficiary receiving the technical aids. |
-| manager_id | User responsible for registering the loan. |
-| loaned_at | Date and time when the loan was registered. |
-
-**Responsibilities:**
-
-- Associate a beneficiary with a lending operation.
-- Identify the responsible manager.
-- Maintain the historical lending record.
-- Group the technical aids included in the operation.
-
-**Constraints:**
-
-- Each loan belongs to one beneficiary.
-- Each loan identifies one responsible manager.
-- A loan contains one or more loan lines.
-- Loan records cannot be deleted.
-
-### 3.6 LoanLine
-
-Represents an individual technical aid included in a loan.
-
-| Attribute | Description |
-|---|---|
-| id | Unique loan line identifier. |
-| loan_id | Associated loan identifier. |
-| technical_aid_id | Original technical aid identifier. |
-| reference_snapshot | Technical aid reference at the time of lending. |
-| category_snapshot | Category at the time of lending. |
-| due_at | Expected return date. |
-| returned_at | Actual return date; null when not returned. |
-
-**Responsibilities:**
-
-- Record each technical aid delivered.
-- Preserve historical information independently of future catalog changes.
-- Track the expected and actual return dates.
-- Identify outstanding and overdue technical aids.
-- Prevent duplicate returns.
-
-**Constraints:**
-
-- Each loan line belongs to one loan.
-- Each loan line references one technical aid.
-- Snapshot information must remain unchanged when catalog records are updated.
-- A loan line can only be returned once.
-- The return operation is recorded through `returned_at`.
-
-The due date is calculated using the 30-day lending period established in the project rules.
-
-## 4. Entity Relationships
-
-| Relationship | Cardinality | Description |
-|---|---|---|
-| TechnicalAidCategory → TechnicalAid | 1:N | One category can contain multiple technical aids. |
-| Beneficiary → Loan | 1:N | One beneficiary can have multiple historical loans. |
-| User → Loan | 1:N | One manager can register multiple loans. |
-| Loan → LoanLine | 1:N | One loan contains one or more technical aid lines. |
-| TechnicalAid → LoanLine | 1:N | One technical aid can appear in multiple historical loan lines. |
-
-These relationships preserve the association between beneficiaries, responsible managers, technical aids, and lending history.
-
-## 5. Relationship Diagram
-
-The following diagram represents the logical relationships between the main entities.
+## 3. Relationships and ER diagram
 
 ```mermaid
 erDiagram
-    USER ||--o{ LOAN : registers
+    USER ||--o{ LOAN : manages
     BENEFICIARY ||--o{ LOAN : receives
     LOAN ||--|{ LOAN_LINE : contains
-    TECHNICAL_AID ||--o{ LOAN_LINE : references
+    TECHNICAL_AID ||--o{ LOAN_LINE : issued_as
     TECHNICAL_AID_CATEGORY ||--o{ TECHNICAL_AID : classifies
 
     USER {
-        identifier id PK
+        uuid id PK
+        string name
         string username UK
-        string password_hash
-        string role
+        string email UK
+        string password
+        enum role
     }
-
     BENEFICIARY {
-        identifier id PK
+        uuid id PK
         string full_name
         string identification_number UK
     }
-
     TECHNICAL_AID_CATEGORY {
-        identifier id PK
-        string name
+        uuid id PK
+        string name UK
     }
-
     TECHNICAL_AID {
-        identifier id PK
-        string reference UK
-        identifier category_id FK
-        number total_units
-        number available_units
+        uuid id PK
+        uuid category_id FK
+        string reference
+        string active_reference UK
+        unsigned_integer total_units
+        unsigned_integer available_units
+        unsigned_integer maintenance_units
         boolean is_active
     }
-
     LOAN {
-        identifier id PK
-        identifier beneficiary_id FK
-        identifier manager_id FK
-        datetime loaned_at
+        uuid id PK
+        uuid beneficiary_id FK
+        uuid manager_id FK
+        timestamp loaned_at
     }
-
     LOAN_LINE {
-        identifier id PK
-        identifier loan_id FK
-        identifier technical_aid_id FK
+        uuid id PK
+        uuid loan_id FK
+        uuid technical_aid_id FK
         string reference_snapshot
         string category_snapshot
-        datetime due_at
-        datetime returned_at
+        timestamp due_at
+        timestamp returned_at
+        string return_condition
+    }
+    INFORMATION_REQUEST {
+        uuid id PK
+        uuid idempotency_key UK
+        string full_name
+        string document_type
+        string document_number
+        string email
+        string phone
+        string message
+        timestamp created_at
+        timestamp updated_at
     }
 ```
 
-**Diagram note:** The attribute labels represent logical concepts. They do not establish physical database column types or a specific database engine.
+`INFORMATION_REQUEST` is intentionally disconnected because the public request is not associated with an authenticated user or beneficiary. The diagram omits framework support tables. `active_reference` is a MySQL generated column and may not appear as a writable Eloquent attribute.
 
-## 6. Business Constraints
+## 4. Business and integrity rules
 
-The logical model must preserve the following business constraints.
+- Available and maintenance units cannot be negative; their sum cannot exceed total inventory.
+- Creating a loan decreases available inventory in the same transaction as loan/line creation.
+- A beneficiary may have at most two outstanding lines; any overdue outstanding line blocks another loan.
+- Loan terms are 30 days from `loaned_at`; calculations use UTC in the loan controller.
+- A returned line cannot be returned again. Each return sends the unit to available inventory or maintenance according to `return_condition`.
+- Deactivation is logical for technical aids. The controller refuses deactivation while an outstanding loan references the aid.
+- Foreign-key delete restrictions preserve loan, line, beneficiary, and technical-aid history where defined.
+- A beneficiary without loan history can currently be physically deleted by the API; this contradicts the specification's no-delete requirement and is documented as an open gap.
+- The target specification calls for manager-only loan/return actions; current loan controller accepts both `admin` and `manager`.
 
-### 6.1 Inventory Integrity
+## 5. Supporting Laravel tables
 
-- Available units cannot be negative.
-- Available units cannot exceed total units.
-- Loan registration decreases available inventory.
-- Return registration increases available inventory.
-- Inventory modifications must be atomic.
-- Inventory availability must remain consistent when simultaneous loan operations occur.
+Migrations also define `migrations`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `sessions`, `password_reset_tokens`, `password_reset_codes`, and `personal_access_tokens`. Some framework support tables may be introduced by Laravel migrations and are not business entities. `password_reset_codes` stores a hashed six-digit code and expiry metadata used by `AuthController`; Sanctum token rows support API bearer authentication.
 
-### 6.2 Beneficiary Loan Limits
+## 6. Migration and runtime status
 
-- A beneficiary cannot have more than two outstanding technical aids.
-- A beneficiary with overdue technical aids cannot receive additional aids until the overdue items are returned.
-- Loan registration must validate these restrictions before confirming the operation.
+The inspected MySQL server reported version 8.4.13. `php artisan migrate:status` reported every repository migration as `Ran`, including `2026_11_30_000000_create_information_requests_table`. A read-only schema check confirmed `information_requests` exists. The database name is configurable and is not a portable property of the project. The Compose example defaults to a local database named `mobility_aids`; change it only in local environment configuration, never in tracked docs with real credentials.
 
-### 6.3 Loan History
+Tests use SQLite `:memory:` as configured in `api/phpunit.xml`; they do not establish that a MySQL migration ran. The production-like local MySQL migration status was checked separately. No migration was run for this documentation review.
 
-- Loan records cannot be deleted.
-- Return history cannot be deleted.
-- Catalog deactivation must preserve historical loan information.
-- Snapshot information must remain unchanged when catalog records are updated.
-- Historical lending operations must remain available for consultation.
+Related migration and API references: [`api/database/migrations/`](../api/database/migrations/), [`api-contract.md`](api-contract.md), and [`LOCAL_SETUP.md`](LOCAL_SETUP.md).
 
-### 6.4 Date Management
+## 7. Backup and restore
 
-- Dates and timestamps are stored and processed in UTC.
-- The expected return date follows the 30-day lending period.
-- An unreturned loan line becomes overdue when its due date has passed.
-- A returned loan line is identified by its `returned_at` value.
+The retained backup is `api/mobility_aids_backup_20261128.sql`. It was not opened or modified for this review. SQL backups may contain personal information: store them in a restricted location, do not commit them, and never overwrite the retained backup. Create a new timestamped file after confirming the host, database, and permissions; do not include a password in shell history.
 
-## 7. Data Integrity and Concurrency
+Example for PowerShell, with locally selected values substituted and the password entered at the prompt:
 
-Inventory operations must preserve consistency when multiple managers attempt to register loans simultaneously.
+```powershell
+$backupPath = "api\mobility_aids_$(Get-Date -Format 'yyyyMMdd_HHmmss').sql"
+if (Test-Path -LiteralPath $backupPath) { throw "Backup path already exists." }
+mysqldump --host=127.0.0.1 --port=3380 --user=YOUR_DB_USER --password `
+  --single-transaction --routines --triggers YOUR_DB_NAME `
+  --result-file=$backupPath
+if ($LASTEXITCODE -ne 0) { throw "mysqldump failed." }
+Get-Item -LiteralPath $backupPath | Select-Object Length, LastWriteTime
+Get-FileHash -Algorithm SHA256 -LiteralPath $backupPath
+```
 
-When only one unit is available and two managers attempt to deliver it:
+Verify a new backup by checking the dump command's exit code, nonzero file length, SHA-256 hash, and (in a separately approved isolated database) a restore test. This guide does not authorize a backup or restore operation. For a restore, first verify the exact target database and backup hash, take a separate backup of the target, and obtain approval for the data-changing restore. On Windows Command Prompt, `mysql` can read a SQL file with input redirection:
 
-- Only one operation can succeed.
-- The other operation must receive HTTP `409 Conflict`.
-- Inventory must never become negative.
-- No incomplete loan must remain registered.
-- Inventory updates and loan registration must be handled atomically.
+```cmd
+mysql --host=127.0.0.1 --port=3380 --user=YOUR_DB_USER --password --database=APPROVED_TARGET < verified_backup.sql
+```
 
-Returns must also prevent duplicate inventory increases.
+The destination must be a deliberately selected isolated/recovery database unless an owner explicitly approves a production restore. Never use `migrate:fresh`, `db:wipe`, volume deletion, or destructive SQL as a troubleshooting shortcut.
 
-A loan line that has already been returned cannot be returned again. The return operation must validate its current state before updating inventory.
+---
 
-## 8. Historical Data Preservation
-
-The system must preserve the information associated with completed and pending lending operations.
-
-The following rules apply:
-
-- Catalog changes must not modify historical snapshot information.
-- Loan and return history must remain available for consultation and reporting.
-- Technical aids must be logically deactivated instead of physically deleting records associated with historical operations.
-- Each loan line must preserve the technical aid reference and category that existed when the loan was registered.
-- Return information must remain associated with its original loan line.
-
-This approach ensures that historical records remain consistent even when catalog information changes.
-
-## 9. Data Integrity and Validation Summary
-
-The logical model must support the following validations:
-
-| Validation | Expected behavior |
-|---|---|
-| Unique username | Prevent duplicate system usernames. |
-| Unique beneficiary identification | Prevent duplicate beneficiary documents. |
-| Unique technical aid reference | Prevent duplicate catalog references. |
-| Inventory limits | Keep available units between zero and total units. |
-| Beneficiary outstanding limit | Prevent more than two outstanding technical aids. |
-| Overdue restriction | Prevent new loans while overdue aids remain unreturned. |
-| Duplicate return | Prevent returning the same loan line more than once. |
-| Historical snapshots | Preserve original catalog information in loan lines. |
-| Loan preservation | Prevent deletion of historical loan records. |
-| Concurrent inventory operations | Prevent inventory inconsistencies and incomplete loans. |
-
-## 10. Source of Truth
-
-The official project requirements are established in Acta 18-2026 and the approved project specification in `spec.md`.
-
-The logical model must remain consistent with those documents and the approved API contract.
-
-Physical database types, migrations, indexes, constraints, and implementation-specific details are defined during the architecture and implementation stages.
-
-Any change to the logical entities, attributes, or relationships must be reviewed against the project requirements before implementation.
-
-## 11. Implementation Evidence and Limits
-
-The repository contains Laravel models for `User`, `Beneficiary`, `TechnicalAidCategory`, `TechnicalAid`, `Loan`, and `LoanLine`, along with corresponding migration files. The category seeder defines exactly Wheelchairs, Crutches, Walkers, Canes, and Cushions.
-
-The physical schema, constraints, production database state, and complete migration execution have not been independently verified as part of this documentation review. The one recorded concurrency scenario is documented in `evidencias/punto-07-concurrencia/punto-07-concurrencia.md`; it is not a substitute for repeatable automated integrity and concurrency tests.
-
-------------------------------------------------------------------------------------------------------------------------
-
-**End of Data Model — Mobility Aids**
+**End of Mobility Aids Data Model**

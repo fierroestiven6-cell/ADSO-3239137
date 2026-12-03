@@ -1,15 +1,15 @@
 # API Contract — Mobility Aids
 
 **Project ID:** `mobility-aids` | **Document:** API Contract | **Version:** 1.2
-**Reviewed:** 2026-11-26
-**Status:** Target contract under implementation; current-route deviations are listed below.
+**Reviewed:** 2026-12-03
+**Status:** Target contract with a separately verified current-route inventory; the implementation is not fully aligned with the target.
 **Reference:** Acta No. 18-2026
 
 ---
 
 ## 1. Purpose
 
-This document defines the HTTP API contract for Mobility Aids.
+This document records both the required HTTP API contract for Mobility Aids and the routes currently implemented by Laravel. Sections 2 through 9 describe target conventions and requirements; section 10 is the current implementation inventory and gap record.
 
 The API provides communication between the React frontend and the Laravel backend.
 
@@ -23,7 +23,7 @@ The API implementation must be verified against this contract before final deliv
 
 | Item | Convention |
 |---|---|
-| Base URL | Target contract: `/api/v1`; current Laravel application: unversioned `/api` |
+| Base URL | Target: `/api/v1`; current implementation: unversioned `/api` |
 | Format | JSON, UTF-8 |
 | Field naming | `snake_case` |
 | Identifiers | UUID v4 |
@@ -423,6 +423,48 @@ A period without loans must return an empty list.
 
 Historical loan information must remain consistent even when technical aids are modified or logically deactivated.
 
+### 6.10 Public Information Requests
+
+The public website submits information requests without administrative authentication. This endpoint only creates a request; there is no public list, detail, update, or lookup operation.
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/api/information-requests` | Public, rate limited | Validate and register a request for information. |
+
+**Request body:**
+
+```json
+{
+  "idempotency_key": "239134b7-b555-4eeb-bebb-8fd4a09d92c3",
+  "full_name": "María Fernanda Rojas",
+  "document_type": "CC",
+  "document_number": "1234567890",
+  "email": "maria@example.com",
+  "phone": "+573001234567",
+  "message": "Quisiera conocer más sobre el proceso."
+}
+```
+
+`document_type` is one of `CC`, `TI`, `CE`, `PA`, `PEP`, `PPT`, or `OTRO`. `phone` must be a normalized E.164 international number (`+` followed by 2–15 digits, with a nonzero first digit). The public form uses the self-hosted `libphonenumber-js/max` bundle to validate number type, length, and numbering-plan validity for the selected country before sending. The backend independently validates E.164 syntax. The message is limited to 500 characters. The `website` honeypot field is accepted only when absent or empty.
+
+The idempotency key is a client-generated UUID. Replaying the same key and payload returns the original receipt without creating another row. Reusing the key with different data returns `409 IDEMPOTENCY_KEY_REUSED`. Requests are limited to three per minute and ten per day per client IP. A successful first submission returns HTTP `201`:
+
+```json
+{
+  "message": "Solicitud recibida correctamente.",
+  "data": {
+    "id": "<stored-request-uuid>",
+    "created_at": "<stored-creation-time-in-iso-8601>"
+  }
+}
+```
+
+The response excludes the submitted personal information. The database schema stores only the fields needed to process the inquiry, the idempotency key, and timestamps. No IP address or user agent is persisted.
+
+If the `information_requests` table is missing, the endpoint returns `503 INFORMATION_REQUEST_SCHEMA_NOT_READY` and a safe message that the migration must be applied. Other storage failures return `503 INFORMATION_REQUEST_STORAGE_UNAVAILABLE`. Unexpected application errors return `500 INFORMATION_REQUEST_UNEXPECTED`. Each server-side failure includes a `tracking_id`; logs contain that ID, a safe category, exception class, and SQL state, without request fields, query text, or exception message.
+
+Verification on 2026-12-03 showed migration `2026_11_30_000000_create_information_requests_table` as `Ran` and the `information_requests` table present in the inspected MySQL 8.4.13 database. A synthetic API request returned HTTP 201 with a receipt and was persisted. This is a local verification result, not a production availability claim.
+
 ## 7. Inventory Concurrency
 
 The backend must guarantee inventory consistency when multiple managers attempt to register loans simultaneously.
@@ -470,7 +512,7 @@ The backend implementation must remain the source of truth for business rule enf
 
 ## 10. Implementation and Verification Status
 
-The route inventory below was checked against `api/routes/api.php`, `api/bootstrap/app.php`, and the frontend API base URL on 2026-11-26. It is a static source review, not a fresh runtime `route:list` or API acceptance run.
+The route inventory below was reviewed against source and runtime `php artisan route:list` on 2026-12-03. It describes current route paths, not full acceptance of every contract requirement.
 
 ### 10.1 Current Route Inventory
 
@@ -491,6 +533,7 @@ The Laravel API file uses the framework's `/api` prefix. The following routes ar
 | `/api/loans/{loanId}/items/{itemId}/return` | POST | Protected return route. |
 | `/api/technical-aids/{technicalAidId}/maintenance/complete` | POST | Protected maintenance route. |
 | `/api/reports/summary` | GET | Protected summary-statistics route. |
+| `/api/information-requests` | POST | Public, limited creation endpoint for information requests. |
 
 ### 10.2 Requirements-to-Implementation Gaps
 
@@ -508,9 +551,9 @@ The public registration route creates manager-role users while the specification
 
 ### 10.3 Test Evidence Limits
 
-The repository contains 11 PHP test files under `api/tests/`. The final local verification ran `php artisan test` with the isolated SQLite in-memory test database and passed 90 tests with 365 assertions; see `evidencias/estado-verificacion-2026-11-26.md`.
+As of 2026-12-03 the repository contains 12 PHP test files under `api/tests/`, two Node test files under `page/tests/`, and one Python test file under `tool/` (15 files total). `php artisan test` passed 101 tests / 424 assertions using SQLite in memory; `npm test` in `page/` passed 6 tests; Python unittest passed 7 tests. See `audits/documentation-audit-2026-12-03.md` for the review record.
 
-The 15-file test target remains unmet, and the passing suite does not establish contract-wide response, permission, and concurrency acceptance. The concurrency screenshots and one recorded scenario are documented in `evidencias/punto-07-concurrencia/punto-07-concurrencia.md`; the retained 409 screenshot also shows exception details and local filesystem paths, so error-response disclosure remains unresolved.
+The minimum 15-file count is present across these suites, but the project test-target coverage and contract-wide acceptance remain incomplete, and the passing suite does not establish contract-wide response, permission, and concurrency acceptance. The concurrency screenshots and one recorded scenario are documented in `evidencias/punto-07-concurrencia/punto-07-concurrencia.md`; the retained 409 screenshot also shows exception details and local filesystem paths, so error-response disclosure remains unresolved.
 
 A documented endpoint must not be considered fully verified solely because it appears in this contract or route table.
 
