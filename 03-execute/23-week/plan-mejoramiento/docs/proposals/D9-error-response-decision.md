@@ -1,6 +1,6 @@
 # D9 — API Error Response Standardization Decision Proposal
 
-**Status:** Partial decision approval recorded; implementation not approved  
+**Status:** D9-01–D9-08 approvals recorded; implementation not approved
 **Date:** 2026-11-26  
 **Scope:** Error response behavior for Laravel API, React, and the Python seeder
 
@@ -481,12 +481,40 @@ The approved design policy selects Request ID Alternative A and Redaction Altern
 - Run a controlled debug-on/debug-off API response check in an isolated environment; assert no `file`, `line`, `trace`, exception detail, SQL, or local path is returned. Reproduce the concurrency error and check both body and header while preserving the approved AID/LAST_UNIT policy from Decision 5.
 - Test request lifecycle propagation through framework middleware and, if later configured, the trusted proxy/log collector. External infrastructure correlation remains unverified until that environment is available.
 
-### Decisions 7–8 — PENDING
+### Decision 7 — React dual-format compatibility: APPROVED
 
-7. The React dual-format compatibility period and its completion criteria.
-8. Confirmation that the seeder stays unchanged; current source indicates no D9-driven change is necessary.
+**Owner approval recorded: 2026-11-28.** The owner approved the proposed React compatibility strategy during the API error-format migration:
 
-No implementation is approved by this document. Phase 2 must not start until the owner reviews and explicitly approves the remaining relevant decisions and separately authorizes implementation.
+- React temporarily supports both legacy and standardized API error formats.
+- Legacy `/api` responses remain supported: `{ "message": "..." }` and `{ "message": "...", "errors": {} }`.
+- New `/api/v1` responses use `{ "code": "...", "message": "...", "details": [] }`.
+- React prioritizes stable error codes, displays safe Spanish messages, and extracts field-level validation details.
+- Legacy parsing remains available as a fallback.
+- The compatibility change includes no visual redesign, login-form redesign, or layout changes.
+- Legacy compatibility must not be removed until all relevant consumers have migrated and automated regression tests pass.
+
+**Completion criteria for the compatibility work:**
+
+- Unit tests cover both response formats.
+- Validation errors display the correct Spanish field messages.
+- Authentication and authorization errors retain their expected behavior.
+- Existing legacy consumers continue working.
+- All relevant React screens pass regression tests.
+
+This approval records the compatibility strategy only. It does not approve a visual redesign, migration of screens to `/api/v1`, removal of legacy support before the stated gate, or implementation as part of this documentation task. The existing API-version scope in Decision 2 remains in effect.
+
+### Decision 8 — Python seeder compatibility: APPROVED
+
+**Owner approval recorded: 2026-11-28.** The owner approved keeping `tool/seed_demo_data.py` unchanged during D9 API error-response standardization, under these conditions:
+
+- Preserve the seeder's existing compatibility with the legacy `/api`.
+- Do not migrate the seeder to `/api/v1` as part of D9-08.
+- Preserve its current safe HTTP error handling. Do not print or expose arbitrary HTTP error bodies, credentials, tokens, or internal traces.
+- Any future seeder modification or API migration requires a separate technical review and explicit owner authorization.
+
+This is a documentation-only approval. It does not authorize editing or executing the seeder, sending API requests, creating or modifying database records, changing Laravel or React code, or changing API contracts or configuration.
+
+No implementation is approved by this document. Any implementation or start of Phase 2 requires separate explicit authorization.
 
 ## 12. Files inspected
 
