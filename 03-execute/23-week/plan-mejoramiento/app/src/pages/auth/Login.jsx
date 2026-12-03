@@ -57,6 +57,8 @@ export default function Login() {
         setError("El correo electrónico o la contraseña no son correctos.");
       } else if (error.response?.status === 422) {
         setError("Verifica el correo electrónico y la contraseña.");
+      } else if (error.response?.status === 429) {
+        setError("Has realizado demasiados intentos. Espera un momento antes de volver a intentarlo.");
       } else if (error.response) {
         setError(
           localizeUiMessage(
