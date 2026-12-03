@@ -1,7 +1,7 @@
 # Development Tasks — Mobility Aids
 
 **Project ID:** `mobility-aids` | **Document:** Development Tasks | **Version:** 1.4
-**Reviewed:** 2026-11-26
+**Reviewed:** 2026-12-03
 **Status:** In Progress; no task is marked complete without verifiable acceptance evidence.
 
 ------------------------------------------------------------------------------------------------------------------------
@@ -32,7 +32,7 @@ Task status must be updated as implementation and verification progress.
 | ID | Task | Dependencies | Status | Evidence reviewed and remaining acceptance |
 |---|---|---|---|---|
 | T-01 | Project skeleton and health endpoint | — | **Blocked** | Laravel bootstrap and API routes exist: [bootstrap/app.php](../api/bootstrap/app.php), [routes/api.php](../api/routes/api.php). Source configures `/up`, not the specified `/health`; runtime health response was not tested. |
-| T-02 | Initial database migrations and five predefined categories | T-01 | **In Progress** | Migration files exist in [database/migrations/](../api/database/migrations/); [TechnicalAidCategorySeeder.php](../api/database/seeders/TechnicalAidCategorySeeder.php) lists the five categories. Migration execution and seeded database state were not verified. |
+| T-02 | Initial database migrations and five predefined categories | T-01 | **In Progress** | All 19 migrations, including the information-request migration, reported `Ran` in the inspected MySQL 8.4.13 database on 2026-12-03. [TechnicalAidCategorySeeder.php](../api/database/seeders/TechnicalAidCategorySeeder.php) lists the five categories; category seeding and full database-integrity acceptance remain separate work. |
 | T-03 | Domain value objects and validation rules | T-01 | **In Progress** | Models and feature tests are present under [api/app/](../api/app/) and [api/tests/](../api/tests/). Full validation coverage and a current test run are not evidenced. |
 | T-04 | Technical Aid domain model and inventory management | T-03 | **In Progress** | [TechnicalAid.php](../api/app/Models/TechnicalAid.php), [TechnicalAidController.php](../api/app/Http/Controllers/TechnicalAidController.php), and [TechnicalAidApiTest.php](../api/tests/Feature/TechnicalAids/TechnicalAidApiTest.php) exist. Inventory, deactivation, and API acceptance remain incomplete. |
 | T-05 | Loan and Loan Line domain models | T-04 | **In Progress** | [Loan.php](../api/app/Models/Loan.php), [LoanLine.php](../api/app/Models/LoanLine.php), and [LoanController.php](../api/app/Http/Controllers/LoanController.php) exist. Full state/deadline/overdue acceptance is not evidenced. |
@@ -49,7 +49,7 @@ Task status must be updated as implementation and verification progress.
 | T-16 | HTTP API adapters and endpoint integration | T-10, T-11, T-14, T-15 | **Blocked** | [api-contract.md](api-contract.md) records current route divergences, including base path, health, category, registration, and report differences. Contract-wide integration is not verified. |
 | T-17 | Application composition and startup | T-16 | **In Progress** | `app/` and `api/` start commands and the laptop login-screen observation are recorded in [estado-verificacion-2026-11-26.md](evidencias/estado-verificacion-2026-11-26.md). Successful authentication and full app/API startup acceptance are not established. |
 | T-18 | Database integrity constraints | T-12 | **In Progress** | Migration files exist; database constraints and integrity behavior have not been independently tested in a retained test report. |
-| T-19 | Automated architecture and integration tests | T-17 | **In Progress** | The final local `php artisan test` run passed 90 tests and 365 assertions using the isolated SQLite in-memory test database; see [verification evidence](evidencias/estado-verificacion-2026-11-26.md). The repository has 11 PHP test files, below the 15-file target, and full contract coverage is not established. |
+| T-19 | Automated architecture and integration tests | T-17 | **In Progress** | On 2026-12-03, `php artisan test` passed 101 tests / 424 assertions using SQLite in memory; page Node tests passed 6, and Python seeder tests passed 7. There are 15 test files total (12 PHP, 2 Node, 1 Python). File count and passing suites do not establish full contract coverage; see [current documentation audit](audits/documentation-audit-2026-12-03.md). |
 | T-20 | Infrastructure and Docker Compose configuration | T-17 | **In Progress** | [docker-compose.yml](../infra/docker-compose.yml) defines MySQL 8.4 only. A single-command start of database, API, and frontend was not verified. |
 | T-21 | Demonstration data seeder through the API | T-17 | **In Progress** | [`seed_demo_data.py`](../tool/seed_demo_data.py) previews or creates up to 5,000 deterministic catalog records through the authenticated API; categories are verified and must already exist from the Laravel category seeder. Offline tests are in [`test_seed_demo_data.py`](../tool/test_seed_demo_data.py). A live API run and 5,000-record search-performance measurement have not been verified. |
 | T-22 | React frontend implementation | T-16 | **In Progress** | Route/page source is listed in [App.jsx](../app/src/App.jsx); responsive layout changes are in [AdminLayout.jsx](../app/src/layouts/AdminLayout.jsx) and [index.css](../app/src/styles/index.css). Laptop login was visually checked by operator; phone access timed out; API-backed actions remain unverified. |
@@ -82,9 +82,7 @@ Testing must cover:
 - Concurrent inventory transactions.
 - Architecture constraints.
 
-The repository currently contains 11 PHP test files under `api/tests/`. The final local test run is recorded in [`evidencias/estado-verificacion-2026-11-26.md`](evidencias/estado-verificacion-2026-11-26.md):
-
-`php artisan test` passed **90 tests and 365 assertions** using an isolated SQLite in-memory database. This result does not establish that all contract requirements are covered or accepted. The 15-file target is not met.
+As verified on 2026-12-03, the repository contains 15 automated test files: 12 PHP under `api/tests/`, two Node under `page/tests/`, and one Python under `tool/`. `php artisan test` passed **101 tests / 424 assertions** on SQLite in memory; `npm test` in `page/` passed **6 tests**; Python unittest passed **7 tests**. These suites do not establish that all contract requirements are covered or accepted. See [`audits/documentation-audit-2026-12-03.md`](audits/documentation-audit-2026-12-03.md).
 
 ### 5.1 Concurrency Test Evidence
 
@@ -145,7 +143,7 @@ Additional frontend resources and configuration include:
 
 At the start of the final release review, local HEAD was `516a6a2` on `feature/activity-6-app`, and a local remote-tracking ref had the same commit. Responsive changes were uncommitted in that initial worktree state. Subsequent commit and push status is reported separately; this state does not establish pull-request or merge status.
 
-The public website is present under `page/`, and its phone access is reported by the project operator. The `page/` directory is untracked at review time. Responsive viewport checks, user-reported phone access, and persistent screenshots are distinguished in [`evidencias/estado-verificacion-2026-11-26.md`](evidencias/estado-verificacion-2026-11-26.md).
+The public website and information-request form are present under `page/`; the form posts to the Laravel API. Browser verification for the character counter is recorded in the current documentation audit. Earlier phone access is reported by the project operator. The November 26 audit recorded `page/` as untracked at that time. Responsive viewport checks, user-reported phone access, and persistent screenshots are distinguished in [`evidencias/estado-verificacion-2026-11-26.md`](evidencias/estado-verificacion-2026-11-26.md).
 
 The existence of frontend modules does not, by itself, establish that every API integration and acceptance criterion has been verified.
 

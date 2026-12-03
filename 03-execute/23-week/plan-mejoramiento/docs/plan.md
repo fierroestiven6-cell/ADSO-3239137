@@ -1,10 +1,14 @@
 # Project Plan — Mobility Aids
 
 **Project ID:** `mobility-aids` | **Document:** Project Plan | **Version:** 1.3
-**Reviewed:** 2026-11-26 | **Status:** In Progress — requirements and delivery evidence remain incomplete
+**Reviewed:** 2026-12-03 | **Status:** In Progress — requirements and delivery evidence remain incomplete
 **Reference:** Acta No. 18-2026
 
 ------------------------------------------------------------------------------------------------------------------------
+
+## Current status snapshot (2026-12-03)
+
+This snapshot supplements the dated phase notes below; the November 26 progress entries are historical. All 19 migrations reported `Ran` in the inspected MySQL 8.4.13 database, including `information_requests`. Current local verification passed 101 PHP tests / 424 assertions, six page Node tests, and seven Python tests; 15 test files exist across those suites. The character counter was browser-tested at 0, 4, 14, 100, and 500 characters and for insertion, deletion, and reset. API contract parity, complete role authorization, the specified most-requested report, full-stack Compose startup, 5,000-record performance, repeatable concurrency, and production delivery remain incomplete or unverified. See `tasks.md`, `architecture.md`, and `audits/documentation-audit-2026-12-03.md`.
 
 ## 1. Project Objective
 

@@ -1,7 +1,7 @@
 # Project Specification — Mobility Aids
 
 **Project Identifier:** `mobility-aids` | **Project Type:** Technical Aids Lending Management System
-**Version:** 1.1 | **Reviewed:** 2026-11-26
+**Version:** 1.1 | **Reviewed:** 2026-12-03
 **Reference:** Manager Library specification, adapted to the assigned Mobility Aids domain.
 
 ---
@@ -58,7 +58,7 @@ The system includes:
 
 The project deliverables also include a separate static public website in `page/`. This presentation site is not an authenticated administrative module and is not part of the API or data model.
 
-The public website presents the service purpose, official categories, benefits, process, promotional video, and footer information. It must remain independent of Laravel, React, and the database. Its implementation and verification status are summarized in `architecture.md` and `evidencias/estado-verificacion-2026-11-26.md`.
+The public presentation pages use static HTML, CSS, and JavaScript and remain independent of React and database access. The public information-request form is an explicit integration exception: it posts to the Laravel API and persists requests. Current implementation and verification are summarized in `architecture.md` and `audits/documentation-audit-2026-12-03.md`.
 
 ### 3.2 Excluded Functionality
 
@@ -254,14 +254,14 @@ No functionality outside this specification may be introduced without an approve
 
 ## 11. Implementation and Verification Snapshot
 
-This specification defines required behavior; it is not itself proof of implementation or acceptance. As reviewed on 2026-11-26:
+This specification defines required behavior; it is not itself proof of implementation or acceptance. As reviewed on 2026-12-03:
 
 - The five category names are present in the backend category seeder and the static public website.
 - The static public website exists in `page/` and its source contains HTML, CSS, and JavaScript with no application/API client integration.
 - The Laravel route inventory and configured public API base currently differ from portions of the target contract in `api-contract.md`. The route differences and their verification limits are recorded there.
 - An administrator login screen was visually verified on a laptop at the reported local development URL. Successful authentication, end-to-end API integration, mobile administrator access, and full acceptance testing have not been established.
 - Responsive source inspection, browser viewport checks, and user-reported physical-device access are distinguished in the evidence record. No claim is made that every viewport has a saved automated screenshot.
-- The final local verification passed 90 tests and 365 assertions using an isolated SQLite in-memory test database. The repository has 11 PHP test files, below the 15-file target; this test result does not establish full API-contract acceptance. See `evidencias/estado-verificacion-2026-11-26.md`.
+- Current local verification passed 101 PHP tests / 424 assertions with SQLite in memory, 6 Node tests, and 7 Python tests. There are 15 test files total (12 PHP, 2 Node, 1 Python). This does not establish full API-contract acceptance. The `information_requests` migration is `Ran` and synthetic endpoint persistence returned HTTP 201 in the inspected local database. See `audits/documentation-audit-2026-12-03.md`.
 
 ---
 

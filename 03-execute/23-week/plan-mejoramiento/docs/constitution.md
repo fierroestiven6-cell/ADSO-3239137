@@ -1,7 +1,7 @@
 # Mobility Aids — Project Constitution
 
 **Project:** Mobility Aids | **Identifier:** `mobility-aids` | **Version:** 1.1.0
-**Reviewed:** 2026-11-26 | **Status:** Governing principles; implementation progress is tracked separately in `tasks.md`.
+**Reviewed:** 2026-12-03 | **Status:** Governing principles; implementation progress is tracked separately in `tasks.md`.
 **Reference:** Acta No. 18-2026
 
 ## 1. Purpose
@@ -65,7 +65,7 @@ The presence of a configuration or source file is not proof that the complete en
 
 The approved specification defines 10 user stories, 6 business rules, and 5 non-functional requirements. The project tracks 23 implementation tasks and has four accepted ADRs.
 
-The project target of at least 15 automated test files remains a requirement. The current repository contains 11 PHP test files; the target has not been demonstrated as met.
+The project target of at least 15 automated test files remains a requirement. The repository has 15 test files across PHP (12), Node (2), and Python (1), verified 2026-12-03. File count alone does not demonstrate required coverage or acceptance; see `audits/documentation-audit-2026-12-03.md`.
 
 ## 9. Quality and Verification
 
